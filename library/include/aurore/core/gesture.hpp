@@ -23,6 +23,11 @@ enum class GestureState
     FAILED, // Gesture failed conditions
 };
 
+// How far a finger may drift, in layout units, and still be a tap rather than
+// a drag. A finger rolls and slides a few units while pressing and lifting, and
+// the same margin keeps a scroll from stealing the tap.
+constexpr float TOUCH_SLOP = 16.0f;
+
 /*
  * Superclass for all recognizers
  *

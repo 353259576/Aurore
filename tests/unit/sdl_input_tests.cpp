@@ -335,6 +335,38 @@ AURORE_TEST(sdl_watcher_on_another_thread_does_not_block_the_frame)
     closeController(joystick);
 }
 
+// A finger down and up between two frames still counts as a press and a
+// release, as a controller's press does; a held finger is pressed every frame
+AURORE_TEST(sdl_finger_press_between_two_frames_counts_once)
+{
+    SDLInputManager manager(nullptr);
+    std::vector<aurore::RawTouchState> states;
+
+    manager.updateTouchState(1, 0.25f, 0.5f, true);
+    manager.updateTouchState(1, 0.25f, 0.5f, false);
+    manager.updateTouchStates(&states);
+    AURORE_CHECK_EQ(states.size(), 1u);
+    if (!states.empty())
+    {
+        AURORE_CHECK(states[0].pressed);
+        AURORE_CHECK_EQ(states[0].fingerId, 1);
+    }
+    states.clear();
+    manager.updateTouchStates(&states);
+    AURORE_CHECK(states.empty());
+
+    manager.updateTouchState(2, 0.5f, 0.5f, true);
+    manager.updateTouchStates(&states);
+    AURORE_CHECK_EQ(states.size(), 1u);
+    states.clear();
+    manager.updateTouchStates(&states);
+    AURORE_CHECK_EQ(states.size(), 1u);
+    manager.updateTouchState(2, 0.5f, 0.5f, false);
+    states.clear();
+    manager.updateTouchStates(&states);
+    AURORE_CHECK(states.empty());
+}
+
 // A text field listens to the events the platform does not keep for itself
 // (SDLImeManager): the characters typed must be among them
 AURORE_TEST(sdl_typed_text_reaches_the_text_fields)

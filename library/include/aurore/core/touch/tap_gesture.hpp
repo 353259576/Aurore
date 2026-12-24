@@ -66,8 +66,10 @@ class TapGestureRecognizer : public GestureRecognizer
   private:
     TapGestureEvent tapEvent;
     Point position {};
+    Point startPosition {};
     GestureState lastState {};
     bool forceRecognision {};
+    bool fromMouse {};
 };
 
 } // namespace aurore

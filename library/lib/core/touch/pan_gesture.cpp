@@ -5,8 +5,9 @@
 
 #include <cmath>
 
-// Delta from touch starting point to current, when
-// touch will be recognized as pan movement
+// Delta from touch or mouse starting point to current, when
+// touch will be recognized as pan movement. A mouse is precise; a finger's
+// contact point wanders a few units on press and release.
 #define MAX_DELTA_MOVEMENT 6
 
 // Touch history limit which uses to calculate current pan speed
@@ -84,7 +85,8 @@ GestureState PanGestureRecognizer::recognitionLoop(TouchState touch, MouseState 
             // Check if pass any condition to set state START
             if (this->state == GestureState::UNSURE)
             {
-                if (fabs(this->startPosition.x - position.x) > MAX_DELTA_MOVEMENT || fabs(this->startPosition.y - position.y) > MAX_DELTA_MOVEMENT)
+                const float threshold = this->fromMouse ? MAX_DELTA_MOVEMENT : TOUCH_SLOP;
+                if (fabs(this->startPosition.x - position.x) > threshold || fabs(this->startPosition.y - position.y) > threshold)
                 {
                     // The axis is judged on the whole move since the finger
                     // went down, not on this frame's step: a one-frame jitter

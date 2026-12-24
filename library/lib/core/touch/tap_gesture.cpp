@@ -3,6 +3,8 @@
 
 #include <aurore.hpp>
 
+#include <cmath>
+
 namespace aurore
 {
 
@@ -83,8 +85,9 @@ GestureState TapGestureRecognizer::recognitionLoop(TouchState touch, MouseState 
 {
     TouchPhase phase = touch.phase;
     Point position   = touch.position;
+    const bool mouseInput = phase == TouchPhase::NONE;
 
-    if (phase == TouchPhase::NONE)
+    if (mouseInput)
     {
         position = mouse.position;
         phase    = mouse.leftButton;
@@ -110,15 +113,28 @@ GestureState TapGestureRecognizer::recognitionLoop(TouchState touch, MouseState 
     switch (phase)
     {
         case TouchPhase::START:
-            this->state    = forceRecognision ? GestureState::START : GestureState::UNSURE;
-            this->position = position;
+            this->state         = forceRecognision ? GestureState::START : GestureState::UNSURE;
+            this->position      = position;
+            this->startPosition = position;
+            this->fromMouse     = mouseInput;
             this->tapEvent.fire(getCurrentStatus(), soundToPlay);
             break;
         case TouchPhase::STAY:
-            // Check if touch is out view's bounds
-            // if true, FAIL recognition
-            if (position.x < view->getX() || position.x > view->getX() + view->getWidth() || position.y < view->getY() || position.y > view->getY() + view->getHeight())
+            if (this->fromMouse)
             {
+                // A mouse pointer that leaves the view cancels the click
+                Rect frame = view->getFrame();
+                if (!frame.pointInside(position))
+                {
+                    this->state = GestureState::FAILED;
+                    this->tapEvent.fire(getCurrentStatus(), soundToPlay);
+                }
+            }
+            else if (fabs(position.x - this->startPosition.x) > TOUCH_SLOP ||
+                     fabs(position.y - this->startPosition.y) > TOUCH_SLOP)
+            {
+                // A finger that wandered off is a drag, not a tap. Small
+                // drift past a small view's edge still taps it.
                 this->state = GestureState::FAILED;
                 this->tapEvent.fire(getCurrentStatus(), soundToPlay);
             }

@@ -820,8 +820,55 @@ static void addTouch(std::vector<RawTouchState>* states, const SDL_Finger* finge
     states->push_back(state);
 }
 
+void SDLInputManager::updateTouchState(SDL_FingerID fingerId, float x, float y, bool pressed)
+{
+    this->touchEventsSeen = true;
+    const int id          = static_cast<int>(fingerId);
+    if (pressed)
+    {
+        TouchFingerState& finger = this->touchFingers[id];
+        finger.x                 = x;
+        finger.y                 = y;
+        finger.pressed           = true;
+    }
+    else if (auto it = this->touchFingers.find(id); it != this->touchFingers.end())
+    {
+        // Its last position stays: the release is the finger missing from the
+        // next frame, as for a finger the poll sees gone.
+        it->second.pressed = false;
+    }
+}
+
 void SDLInputManager::updateTouchStates(std::vector<RawTouchState>* states)
 {
+    if (this->touchEventsSeen)
+    {
+        // Events arrive before the frame reads them, so a finger that touched
+        // and lifted between two frames still gives a press on this frame and
+        // its release on the next one instead of being lost.
+        for (auto it = this->touchFingers.begin(); it != this->touchFingers.end();)
+        {
+            TouchFingerState& finger = it->second;
+            if (finger.pressed || !finger.reported)
+            {
+                RawTouchState state;
+                state.pressed    = true;
+                state.fingerId   = it->first;
+                state.position.x = Application::contentWidth * finger.x;
+                state.position.y = Application::contentHeight * finger.y;
+                states->push_back(state);
+                finger.reported = true;
+                ++it;
+            }
+            else
+            {
+                it = this->touchFingers.erase(it);
+            }
+        }
+        return;
+    }
+
+    // Platforms that never send finger events: read the fingers SDL holds now
 #ifdef __SDL3__
     // Lists of IDs and of fingers, to free
     int devices          = 0;

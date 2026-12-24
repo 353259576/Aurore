@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <map>
+
 #include <aurore/core/input.hpp>
 
 #include <aurore/platforms/sdl/sdl.hpp>
@@ -28,6 +30,9 @@ class SDLInputManager : public InputManager
 
     void updateTouchStates(std::vector<RawTouchState>* states) override;
 
+    // A finger down, moved or lifted, as SDL reports it between two frames
+    void updateTouchState(SDL_FingerID fingerId, float x, float y, bool pressed);
+
     void updateMouseStates(RawMouseState* state) override;
 
     void sendRumble(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor) override;
@@ -46,11 +51,21 @@ class SDLInputManager : public InputManager
     void updateKeyboardState(SDL_KeyboardEvent event);
 
   private:
+    struct TouchFingerState
+    {
+        float x         = 0;
+        float y         = 0;
+        bool pressed    = false;
+        bool reported   = false;
+    };
+
     Point scrollOffset;
     Point wheelNotches; // since the last frame, as reported
     Point pointerOffset;
     Point pointerOffsetBuffer;
     bool pointerLocked = false;
+    bool touchEventsSeen = false;
+    std::map<int, TouchFingerState> touchFingers;
 
     SDL_Window* window = nullptr;
 };

@@ -418,6 +418,24 @@ bool SDLPlatform::processEvent(SDL_Event* event)
         if (manager)
             manager->updateKeyboardState(event->key);
     }
+    #ifdef __SDL3__
+    else if (event->type == SDL_EVENT_FINGER_DOWN || event->type == SDL_EVENT_FINGER_MOTION
+        || event->type == SDL_EVENT_FINGER_UP || event->type == SDL_EVENT_FINGER_CANCELED)
+    {
+        auto* manager = this->inputManager;
+        if (manager)
+            manager->updateTouchState(event->tfinger.fingerID, event->tfinger.x, event->tfinger.y,
+                                      event->type == SDL_EVENT_FINGER_DOWN || event->type == SDL_EVENT_FINGER_MOTION);
+    }
+#else
+    else if (event->type == SDL_FINGERDOWN || event->type == SDL_FINGERMOTION || event->type == SDL_FINGERUP)
+    {
+        auto* manager = this->inputManager;
+        if (manager)
+            manager->updateTouchState(event->tfinger.fingerId, event->tfinger.x, event->tfinger.y,
+                                      event->type != SDL_FINGERUP);
+    }
+#endif
     else if (event->type == SDL_EVENT_TEXT_INPUT)
     {
         // For the list around the focus, and for a text field, which listens

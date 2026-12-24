@@ -3263,15 +3263,50 @@ AURORE_TEST(pan_axis_lock_uses_total_move)
         };
         feed(aurore::TouchPhase::START, { 100, 100 });
         for (int i = 1; i <= 5; i++)
-            feed(aurore::TouchPhase::STAY, { 100, 100.0f + i });
+            feed(aurore::TouchPhase::STAY, { 100, 100.0f + i * 4 });
         feed(aurore::TouchPhase::STAY, last);
         return started;
     };
-    // Total (2, 7), last step (2, 2 or less): vertical, not horizontal
-    AURORE_CHECK(run(aurore::PanAxis::VERTICAL, { 102, 107 }));
-    AURORE_CHECK(!run(aurore::PanAxis::HORIZONTAL, { 102, 107 }));
-    // Last step (7, 0) after a vertical start: total (7, 5) is horizontal
-    AURORE_CHECK(run(aurore::PanAxis::HORIZONTAL, { 107, 105 }));
+    // Total (4, 27), last step (2, 7): vertical, not horizontal. The moves
+    // are past the touch slop, which a finger has before a pan begins.
+    AURORE_CHECK(run(aurore::PanAxis::VERTICAL, { 102, 127 }));
+    AURORE_CHECK(!run(aurore::PanAxis::HORIZONTAL, { 102, 127 }));
+    // Last step (21, -5) after a vertical start: total (21, 15) is horizontal
+    AURORE_CHECK(run(aurore::PanAxis::HORIZONTAL, { 121, 115 }));
+}
+
+// A finger that drifts a few units past a small view's edge while it lifts
+// still taps it, and a scroll under it does not take the tap first
+AURORE_TEST(tap_takes_a_fingered_drift)
+{
+    Harness h;
+    int clicks     = 0;
+    auto* button   = new aurore::Button();
+    button->setText("Tap");
+    button->setDimensions(60, 24);
+    button->registerClickAction([&clicks](aurore::View*)
+        {
+            clicks++;
+            return true; });
+    auto* frame    = new aurore::ScrollingFrame();
+    auto* content  = new aurore::Box(aurore::Axis::COLUMN);
+    content->setPaddingTop(20);
+    content->addView(button);
+    auto* tall     = new aurore::Rectangle();
+    tall->setHeight(2000);
+    content->addView(tall);
+    frame->setContentView(content);
+    h.push(new aurore::Activity(frame));
+    h.settle();
+
+    aurore::Rect f = button->getFrame();
+    h.touchDown(f.getMidX(), f.getMinY() + 3);
+    h.step(1);
+    h.touchMove(f.getMidX(), f.getMinY() - 5);
+    h.step(1);
+    h.touchUp();
+    h.settle();
+    AURORE_CHECK_EQ(clicks, 1);
 }
 
 namespace
