@@ -98,13 +98,33 @@ DataModel* Activity::getModel(const std::string& name)
     return it == this->models.end() ? nullptr : it->second;
 }
 
+void Activity::setViewport(Rect viewport)
+{
+    const bool empty = viewport.getWidth() <= 0.0f || viewport.getHeight() <= 0.0f;
+    this->viewportSet = !empty;
+    this->viewport    = empty ? Rect() : viewport;
+    if (this->contentView)
+        this->resizeToFitWindow();
+}
+
 void Activity::resizeToFitWindow()
 {
     if (!this->contentView)
         return;
 
-    this->contentView->setDimensions(Application::contentWidth, Application::contentHeight);
-    this->applySafeArea();
+    if (this->viewportSet)
+    {
+        this->contentView->setDimensions(this->viewport.getWidth(), this->viewport.getHeight());
+        this->contentView->setTranslationX(this->viewport.getMinX());
+        this->contentView->setTranslationY(this->viewport.getMinY());
+    }
+    else
+    {
+        this->contentView->setTranslationX(0.0f);
+        this->contentView->setTranslationY(0.0f);
+        this->contentView->setDimensions(Application::contentWidth, Application::contentHeight);
+        this->applySafeArea();
+    }
     if (this->topScreenView)
         this->topScreenView->setDimensions(TopScreen::getContentWidth(), TopScreen::getContentHeight());
 }

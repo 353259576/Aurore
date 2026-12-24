@@ -2883,8 +2883,18 @@ View* Application::viewUnder(Point position)
 {
     if (View* notice = Application::notificationManager ? Application::notificationManager->viewAt(position) : nullptr)
         return notice;
-    View* content = Application::activitiesStack.empty() ? nullptr : Application::activitiesStack.back()->getContentView();
-    return content ? content->hitTest(position) : nullptr;
+    // A translucent activity laid out over a viewport only takes the input
+    // inside it; beyond that the screens under it answer as usual.
+    for (auto activity = Application::activitiesStack.rbegin(); activity != Application::activitiesStack.rend(); ++activity)
+    {
+        View* content = (*activity)->getContentView();
+        if (content)
+            if (View* hit = content->hitTest(position))
+                return hit;
+        if (!(*activity)->hasViewport())
+            break;
+    }
+    return nullptr;
 }
 
 void Application::updateHover(Point position, bool inside)

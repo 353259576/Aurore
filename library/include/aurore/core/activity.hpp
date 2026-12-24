@@ -198,6 +198,16 @@ class Activity
      */
     ActionIdentifier registerExitAction(enum ControllerButton button = aurore::BUTTON_START);
 
+    /**
+     * Lays out the activity over only `viewport` instead of the whole window:
+     * its content view fills that rectangle (in application content units), and
+     * input outside it reaches the activities below when this one is translucent.
+     * Pass an empty Rect (zero width or height) to restore the full window.
+     */
+    void setViewport(Rect viewport);
+    bool hasViewport() const { return this->viewportSet; }
+    Rect getViewport() const { return this->viewport; }
+
     /// Resizes the activity to the window (resizeToFitWindow()).
     void onWindowSizeChanged();
 
@@ -213,6 +223,8 @@ class Activity
     View* contentView          = nullptr;
     View* topScreenView        = nullptr;
     unsigned contentGeneration = 0;
+    Rect viewport;
+    bool viewportSet = false;
 };
 
 } // namespace aurore
