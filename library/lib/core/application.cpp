@@ -3684,6 +3684,16 @@ float Application::getMaximumUIScale()
     return Application::maximumUIScale;
 }
 
+void Application::setWindowScaleOverride(float scale)
+{
+    Application::windowScaleOverride = scale > 0.0f ? scale : 0.0f;
+}
+
+float Application::getWindowScaleOverride()
+{
+    return Application::windowScaleOverride;
+}
+
 void Application::setWindowSize(int width, int height)
 {
     Application::framebufferWidth  = width;
@@ -3697,13 +3707,18 @@ void Application::setWindowSize(int width, int height)
     Application::windowHeight = height;
 
     // Rescale UI
-    float uncappedWindowScale = (float)width / (float)ORIGINAL_WINDOW_WIDTH;
+    const bool fixedScale     = Application::windowScaleOverride > 0.0f;
+    float uncappedWindowScale = fixedScale ? Application::windowScaleOverride
+                                           : (float)width / (float)ORIGINAL_WINDOW_WIDTH;
     bool uiScaleIsCapped      = Application::maximumUIScale > 0.0f
         && uncappedWindowScale > Application::maximumUIScale;
 
     Application::windowScale = uiScaleIsCapped ? Application::maximumUIScale : uncappedWindowScale;
-    // Uncapped, the content keeps its design width exactly
-    Application::contentWidth  = uiScaleIsCapped ? std::ceil((float)width / Application::windowScale) : (float)ORIGINAL_WINDOW_WIDTH;
+    // Uncapped, the content keeps its design width exactly; with a fixed scale
+    // (display density) the content size follows the window divided by that scale.
+    Application::contentWidth  = (fixedScale || uiScaleIsCapped)
+        ? std::ceil((float)width / Application::windowScale)
+        : (float)ORIGINAL_WINDOW_WIDTH;
     Application::contentHeight = std::ceil((float)height / Application::windowScale);
 
     // In layout units: the scale changed

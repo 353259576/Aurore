@@ -795,6 +795,7 @@ class Application
     /// Pixels per layout unit (windowWidth / ORIGINAL_WINDOW_WIDTH, capped by setMaximumUIScale()).
     inline static float windowScale;
     inline static float maximumUIScale = 0.0f; ///< See setMaximumUIScale().
+    inline static float windowScaleOverride = 0.0f; ///< See setWindowScaleOverride().
 
     /**
      * Caps how large the UI is allowed to grow relative to the design size.
@@ -802,6 +803,14 @@ class Application
      */
     static void setMaximumUIScale(float scale);
     static float getMaximumUIScale();
+
+    /**
+     * Forces the number of pixels per layout unit instead of deriving it from
+     * windowWidth / ORIGINAL_WINDOW_WIDTH. Used on Android so one layout unit
+     * maps to one dp (the display density). Set to 0 to restore automatic scaling.
+     */
+    static void setWindowScaleOverride(float scale);
+    static float getWindowScaleOverride();
 
     /**
      * The safe area, in layout units (docs/safe-areas.md): how far from each
