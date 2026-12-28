@@ -50,6 +50,11 @@ class SDLInputManager : public InputManager
 
     void updateKeyboardState(SDL_KeyboardEvent event);
 
+    /// Starts the SDL joystick/gamepad subsystem and enumerates connected controllers.
+    /// Kept out of the constructor so window creation and the first frame don't wait
+    /// for HID enumeration (hundreds of milliseconds on desktop).
+    void startGamepadSupport();
+
   private:
     struct TouchFingerState
     {
@@ -66,6 +71,7 @@ class SDLInputManager : public InputManager
     bool pointerLocked = false;
     bool touchEventsSeen = false;
     std::map<int, TouchFingerState> touchFingers;
+    bool gamepadSupportStarted = false;
 
     SDL_Window* window = nullptr;
 };

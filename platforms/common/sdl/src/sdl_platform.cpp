@@ -172,6 +172,7 @@ void SDLPlatform::createWindow(std::string windowTitle, uint32_t windowWidth, ui
     this->videoContext = new SDLVideoContext(windowTitle, windowWidth, windowHeight, windowXPos, windowYPos);
     this->inputManager = new SDLInputManager(this->videoContext->getSDLWindow());
     this->imeManager   = new SDLImeManager(&this->otherEvent);
+    this->gamepadStartupPending = true;
 
 #ifdef __SDL3__
     // The system's light or dark, which SDL3 reads everywhere (Linux's
@@ -527,6 +528,16 @@ Insets SDLPlatform::getSafeAreaInsets()
 
 bool SDLPlatform::mainLoopIteration()
 {
+    // Joystick/gamepad enumeration is expensive (HID scan) and only needed for
+    // controller input: start it after the first frame is on screen instead of
+    // holding back window creation and the first frame.
+    if (this->gamepadStartupPending && Application::getDrawnFrameCount() > 0)
+    {
+        this->gamepadStartupPending = false;
+        if (this->inputManager)
+            this->inputManager->startGamepadSupport();
+    }
+
     SDL_Event event;
     bool hasEvent = false;
     while (SDL_PollEvent(&event))

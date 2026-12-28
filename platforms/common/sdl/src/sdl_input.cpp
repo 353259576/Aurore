@@ -571,9 +571,47 @@ static SDLFilterResult sdlEventWatcher(void* data, SDL_Event* event)
 SDLInputManager::SDLInputManager(SDL_Window* window)
     : window(window)
 {
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+#if defined(__APPLE__) && !defined(PLATFORM_IOS) && !defined(PLATFORM_TVOS) && !defined(PLATFORM_VISIONOS)
+#ifndef __SDL3__
+    // SDL3's relative mode never warps the cursor
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_MODE_WARP, "0");
+#endif
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
+#endif
 
+    // Until gamepad support starts (after the first frame), show keyboard glyphs
+    // so the first frame is drawn with the glyph set that will be used when no
+    // controller is connected; a found controller updates and redraws later.
+    Application::setControllerGlyphs(std::nullopt);
+
+    // Watch gamepad hot-plug and button events from the start: controllers
+    // connected during the deferred initialization are announced through it.
+    SDL_AddEventWatch(sdlEventWatcher, this->window);
+
+    Application::getRunLoopEvent()->subscribe([this]()
+        {
+        if(fabs(scrollOffset.y) < 1) scrollOffset.y = 0;
+        else scrollOffset.y *= 0.8;
+        if(fabs(scrollOffset.x) < 1) scrollOffset.x = 0;
+        else scrollOffset.x *= 0.8;
+
+        pointerOffset.x = 0;
+        pointerOffset.y = 0; });
+}
+
+void SDLInputManager::startGamepadSupport()
+{
+    if (gamepadSupportStarted)
+        return;
+    gamepadSupportStarted = true;
+    Logger::debug("sdl: initializing gamepad support");
+
+    // SDL3 gamepad rumble drives the joystick directly (SDL_RumbleGamepad), so
+    // the legacy haptic subsystem is not needed and its device enumeration is
+    // the most expensive part of this initialization.
     Uint32 flags = SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD;
-#if !defined(__WINRT__) && !defined(__EMSCRIPTEN__)
+#if !defined(__SDL3__) && !defined(__WINRT__) && !defined(__EMSCRIPTEN__)
     flags |= SDL_INIT_HAPTIC;
 #endif
     if (!AURORE_SDL_OK(SDL_Init(flags)))
@@ -591,15 +629,6 @@ SDLInputManager::SDLInputManager(SDL_Window* window)
         else
             Logger::info("sdl: gamepad db {}: {} mappings", DesktopPlatform::GAMEPAD_DB, added);
     }
-#endif
-
-    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
-#if defined(__APPLE__) && !defined(PLATFORM_IOS) && !defined(PLATFORM_TVOS) && !defined(PLATFORM_VISIONOS)
-#ifndef __SDL3__
-    // SDL3's relative mode never warps the cursor
-    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_MODE_WARP, "0");
-#endif
-    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
 #endif
 
 #ifdef __SDL3__
@@ -655,18 +684,6 @@ SDLInputManager::SDLInputManager(SDL_Window* window)
 #ifdef __SDL3__
     SDL_free(joysticks);
 #endif
-
-    SDL_AddEventWatch(sdlEventWatcher, this->window);
-
-    Application::getRunLoopEvent()->subscribe([this]()
-        {
-        if(fabs(scrollOffset.y) < 1) scrollOffset.y = 0;
-        else scrollOffset.y *= 0.8;
-        if(fabs(scrollOffset.x) < 1) scrollOffset.x = 0;
-        else scrollOffset.x *= 0.8;
-
-        pointerOffset.x = 0;
-        pointerOffset.y = 0; });
 }
 
 SDLInputManager::~SDLInputManager()

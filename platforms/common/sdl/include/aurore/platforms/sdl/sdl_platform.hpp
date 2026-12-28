@@ -73,6 +73,8 @@ class SDLPlatform : public DesktopPlatform
     // The safe area read again now and once the system settled (a rotation)
     void safeAreaMayHaveChanged();
     size_t safeAreaCheck = 0;
+    // Deferred joystick/gamepad initialization, run once after the first frame
+    bool gamepadStartupPending = false;
 };
 
 } // namespace aurore
