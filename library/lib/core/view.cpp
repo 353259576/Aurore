@@ -9,6 +9,7 @@
 #endif
 #include <tinyxml2.h>
 #include <yoga/Yoga.h>
+#include <yoga/node/Node.h>
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -48,6 +49,13 @@ static bool focusFillsBackground();
 
 // The roots whose layout is to be made (see flushLayout()).
 static std::vector<View*> pendingLayoutRoots;
+
+// The views invalidated while a layout was being computed. Yoga clears a
+// node's dirty flag when its own layout ends, so an invalidation made during
+// that layout (an onLayout() that resizes a child) is lost as soon as an
+// ancestor still being laid out clears the flag: those views are marked dirty
+// again once the layout is over (see remarkViewsInvalidatedDuringLayout()).
+static std::vector<View*> viewsInvalidatedDuringLayout;
 
 // How many layouts are being computed (one in another: an onLayout() that
 // invalidates).
@@ -1656,6 +1664,30 @@ void View::setAlignSelf(AlignSelf alignSelf)
     this->invalidate();
 }
 
+// Marks the views invalidated during the layout that just ended dirty again,
+// now that yoga has finished clearing the dirty flags of the nodes it laid
+// out. Every ancestor of those views is marked too: marking a clean node stops
+// at the first ancestor that is already dirty, while a clean ancestor answers
+// the next layout from yoga's layout cache without visiting its subtree.
+static void remarkViewsInvalidatedDuringLayout()
+{
+    while (!viewsInvalidatedDuringLayout.empty())
+    {
+        std::vector<View*> views;
+        views.swap(viewsInvalidatedDuringLayout);
+        for (View* view : views)
+        {
+            for (View* node = view; node; node = node->getParent())
+            {
+                facebook::yoga::resolveRef(node->getYGNode())->markDirtyAndPropagate();
+                // A detached view is the root of its own layout.
+                if (node->isDetached())
+                    break;
+            }
+        }
+    }
+}
+
 static void calculateLayout(YGNode* node)
 {
     const bool measuring = Profiler::isMeasuring();
@@ -1663,6 +1695,8 @@ static void calculateLayout(YGNode* node)
     layoutsRunning++;
     YGNodeCalculateLayout(node, YGUndefined, YGUndefined, YGDirectionLTR);
     layoutsRunning--;
+    if (layoutsRunning == 0)
+        remarkViewsInvalidatedDuringLayout();
     if (measuring)
         Profiler::addLayout(getRealTimeUsec() - start);
 }
@@ -1670,6 +1704,9 @@ static void calculateLayout(YGNode* node)
 void View::invalidate()
 {
     Application::requestRedraw();
+
+    if (layoutsRunning > 0 && !std::ranges::contains(viewsInvalidatedDuringLayout, this))
+        viewsInvalidatedDuringLayout.push_back(this);
 
     if (YGNodeHasMeasureFunc(this->ygNode))
         YGNodeMarkDirty(this->ygNode);
@@ -2119,6 +2156,7 @@ View::~View()
         this->topScreenView->freeView();
 
     std::erase(pendingLayoutRoots, this);
+    std::erase(viewsInvalidatedDuringLayout, this);
     YGNodeFree(this->ygNode);
 
     alive.reset();
