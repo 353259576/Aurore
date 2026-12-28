@@ -414,9 +414,10 @@ struct ControllersLock
 };
 
 static int mouseButtons[3] = { 0 };
-// The same buttons for the controller's state (the right one as Ⓐ or Ⓑ, the
-// middle one as Ⓧ, as GLFW gives them): a click of its own, since the
-// pointer's state reads, and so releases, a short one first
+// The same buttons for the controller's state (the middle one as Ⓧ): a
+// click of its own, since the pointer's state reads, and so releases, a
+// short one first. The right button is not one: a touch screen reports a
+// long press as a right click, and that must not act as Back.
 static int mouseButtonsAsPad[3] = { 0 };
 
 static inline int getMouseButtonState(int buttonIndex, int* buttons = mouseButtons)
@@ -741,7 +742,6 @@ void SDLInputManager::updateUnifiedControllerState(ControllerState* state)
         state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_RETURN);
         state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_ESCAPE);
         state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_AC_BACK);
-        state->buttons[BUTTON_A] |= getMouseButtonState(SDL_BUTTON_RIGHT, mouseButtonsAsPad);
     }
     else
     {
@@ -749,7 +749,6 @@ void SDLInputManager::updateUnifiedControllerState(ControllerState* state)
         state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_RETURN);
         state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_ESCAPE);
         state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_AC_BACK);
-        state->buttons[BUTTON_B] |= getMouseButtonState(SDL_BUTTON_RIGHT, mouseButtonsAsPad);
     }
     state->buttons[BUTTON_X] |= getMouseButtonState(SDL_BUTTON_MIDDLE, mouseButtonsAsPad);
 #ifdef __WEBOS__

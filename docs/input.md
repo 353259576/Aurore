@@ -39,7 +39,7 @@ Letters go to the line of a list, or of an open drop-down list, that starts with
 
 ## The mouse
 
-A left click is a touch; the right button is B, the middle one X. The buttons are read from their events: a quick click or a touchpad tap, let go before the next frame, still counts.
+A left click is a touch; the middle button is X. The right button does nothing, so a long press on a touch screen (which reports a right click) does not go back. The buttons are read from their events: a quick click or a touchpad tap, let go before the next frame, still counts.
 
 ## Where the focus is
 

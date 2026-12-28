@@ -291,19 +291,20 @@ void GLFWInputManager::updateUnifiedControllerState(ControllerState* state)
     }
 
     // Add keyboard keys on top of gamepad buttons
+    // The right mouse button is not the pad's B (or A with the keys swapped):
+    // a touch screen reports a long press as a right click, and that must
+    // not act as Back.
     if (Application::isSwapInputKeys())
     {
         state->buttons[BUTTON_B] |= glfwGetKey(this->window, GLFW_KEY_KP_ENTER) != 0;
         state->buttons[BUTTON_B] |= glfwGetKey(this->window, GLFW_KEY_ENTER) != 0;
         state->buttons[BUTTON_A] |= glfwGetKey(this->window, GLFW_KEY_ESCAPE) != 0;
-        state->buttons[BUTTON_A] |= mouseButtons[GLFW_MOUSE_BUTTON_RIGHT];
     }
     else
     {
         state->buttons[BUTTON_A] |= glfwGetKey(this->window, GLFW_KEY_KP_ENTER) != 0;
         state->buttons[BUTTON_A] |= glfwGetKey(this->window, GLFW_KEY_ENTER) != 0;
         state->buttons[BUTTON_B] |= glfwGetKey(this->window, GLFW_KEY_ESCAPE) != 0;
-        state->buttons[BUTTON_B] |= mouseButtons[GLFW_MOUSE_BUTTON_RIGHT];
     }
     state->buttons[BUTTON_X] |= mouseButtons[GLFW_MOUSE_BUTTON_MIDDLE];
 

@@ -214,10 +214,11 @@ AURORE_TEST(sdl_wheel_gives_its_fractions)
     AURORE_CHECK(got.y == 0.25f);
 }
 
-// The mouse as GLFW gives it: the middle button is Ⓧ, the right one Ⓑ (Ⓐ
-// with the keys swapped); a click between two frames counts once, whatever
-// the pointer's own state read of it first
-AURORE_TEST(sdl_mouse_buttons_press_x_and_b)
+// The mouse as GLFW gives it: the middle button is Ⓧ; a click between two
+// frames counts once, whatever the pointer's own state read of it first.
+// The right button stays out of the pad's buttons: a touch screen reports a
+// long press as a right click, and that must not act as Back (or A)
+AURORE_TEST(sdl_mouse_buttons_press_x_only)
 {
     initControllers();
     SDLInputManager manager(nullptr);
@@ -248,10 +249,11 @@ AURORE_TEST(sdl_mouse_buttons_press_x_and_b)
 
     click(SDL_BUTTON_RIGHT);
     manager.updateUnifiedControllerState(&state);
-    AURORE_CHECK(state.buttons[aurore::BUTTON_B]);
+    AURORE_CHECK(!state.buttons[aurore::BUTTON_B]);
     AURORE_CHECK(!state.buttons[aurore::BUTTON_A]);
     manager.updateUnifiedControllerState(&state);
     AURORE_CHECK(!state.buttons[aurore::BUTTON_B]);
+    AURORE_CHECK(!state.buttons[aurore::BUTTON_A]);
 }
 
 // SDL calls the event watcher with its joystick lock held (Android sends a
