@@ -170,6 +170,11 @@ class Label : public View
     /// The width the text takes on one line, at the size it is drawn
     float getTextWidth() { return this->textWidth(); }
 
+    /// The width one line of `text` takes in this label's font, size and
+    /// letter spacing, reserving room for both pen advance and glyph ink:
+    /// the width to fix a label to so its text never gets clipped.
+    float measureLineWidth(const std::string& text);
+
     /// The whole text, as set (not cut to fit).
     std::string getFullText();
 
