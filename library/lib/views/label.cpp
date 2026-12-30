@@ -580,14 +580,20 @@ float Label::measureLineWidth(const std::string& text)
     auto* vg = Application::getNVGContext();
     if (vg == nullptr)
         return 0;
+    nvgSave(vg);
     nvgFontSize(vg, this->getFullFontSize());
     nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
     nvgFontFaceId(vg, this->getFont());
     nvgTextLineHeight(vg, this->lineHeight);
-    const SpacedLetters spaced(vg, this->getLetterSpacing(this->getFullFontSize()));
-    float bounds[4];
-    const float advance = nvgTextBounds(vg, 0, 0, text.c_str(), nullptr, bounds);
-    return std::max(advance, bounds[2] - bounds[0] - 0.5f);
+    float result;
+    {
+        const SpacedLetters spaced(vg, this->getLetterSpacing(this->getFullFontSize()));
+        float bounds[4];
+        const float advance = nvgTextBounds(vg, 0, 0, text.c_str(), nullptr, bounds);
+        result = std::max(advance, bounds[2] - bounds[0] - 0.5f);
+    }
+    nvgRestore(vg);
+    return result;
 }
 
 void Label::setFontQuality(float value)
