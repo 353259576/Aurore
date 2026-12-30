@@ -917,7 +917,12 @@ void Label::onLayout()
         const SpacedLetters spaced(vg, this->getLetterSpacing(this->getFullFontSize()));
         float box[4];
         nvgTextBoxBounds(vg, 0, 0, width, this->fullText.c_str(), nullptr, box);
-        if (this->getHeight() + 1.0f >= box[3] - box[1])
+        // A text that still holds on one line at the width it got is not
+        // wrapping: a width="auto" label gets its own measured width, which
+        // the layout may round a little under (1 px). Drawn wrapped, it would
+        // lose its vertical alignment (middle or bottom would become top).
+        const float boxHeight = box[3] - box[1];
+        if (boxHeight > this->getFullFontSize() + 0.5f && this->getHeight() + 1.0f >= boxHeight)
             this->isWrapping = true;
     }
 
@@ -963,8 +968,10 @@ void Label::cutText()
     if (this->horizontalAlign == HorizontalAlign::RIGHT)
         width += this->roomOnTheLeft;
 
-    // Prebake clipping
-    if (!this->fullText.empty() && width < this->fittedWidth && !this->isWrapping)
+    // Prebake clipping (1 px: the layout may round the width it gave a label
+    // a little under the width the text was measured at, which still holds
+    // the whole text)
+    if (!this->fullText.empty() && width + 1.0f < this->fittedWidth && !this->isWrapping)
     {
         // Compute the position of the ellipsis (in chars), should the string be truncated
         // Cannot do it in the measure function because the margins are not applied yet there
